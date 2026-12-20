@@ -30,9 +30,9 @@ export const CONFIG = {
 
 	// completion codes from your Prolific study (Completion paths), e.g. "C1A2B3C4". Empty = no link shown.
 	prolific: {
-		complete: "", // finished, and the data are saved
-		noConsent: "", // did not agree to take part
-		cannotTakePart: "" // phone, other browser, or no working camera
+		complete: "C6Q398XY", // finished, and the data are saved
+		noConsent: "C5W957EO", // did not agree to take part
+		cannotTakePart: "CW41QQV9" // phone, other browser, or no working camera
 	},
 
 	// parts for which the detailed colours for rppg_hrv_core_v4 are kept (about 2.5 MB per minute)

@@ -15,7 +15,7 @@ github.io. Heart rate is calculated offline with up to four estimators from the 
 | **Post heart rate**, then the camera is turned off | 60 s |
 | Stress slider, RSQ, 2 follow-up questions, debriefing | |
 
-About 8 minutes. **No picture, video, sound or facial-expression score is stored or sent**; the page contains no
+About 10 minutes (3.5 of them timed; the rest is an estimate, check it in a pilot). **No picture, video, sound or facial-expression score is stored or sent**; the page contains no
 code to do so. Saved per camera frame: the mean colours of small areas of skin (3 regions, 32 tiles and, in the two
 measurements, 172 patches) and of the picture's corners, head position, time.
 

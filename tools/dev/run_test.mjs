@@ -279,6 +279,8 @@ print(json.dumps({"s": out, "bad": bad, "names": z.namelist(), "widths": widths,
 	await e.until(`document.getElementById("disagree")`);
 	await e.js(`document.getElementById("disagree").click()`);
 	check(await e.js(`document.body.textContent.includes("Nothing was recorded") && typeof study === "undefined"`), "E: without consent nothing starts");
+	const { noConsent } = await e.js(`import("./js/config.js").then((m) => m.CONFIG.prolific)`);
+	check(!noConsent || await e.js(`document.querySelector("#page a").href.endsWith("cc=${noConsent}")`), "E: link back to Prolific with the no-consent code");
 	for (const [name, p] of Object.entries({ b, c, d, e })) { check(p.errors.length === 0, `${name.toUpperCase()}: no script errors ${p.errors}`); }
 }
 catch (error)
