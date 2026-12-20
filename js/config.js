@@ -57,8 +57,16 @@ export const CONFIG = {
 		maxProcMs: 25
 	},
 
-	// the face must be tracked for this long before "Continue" appears
-	stableFaceSec: 2.0
+	// What the camera check asks for. "Continue" appears once everything has been fine for stableSec;
+	// after patienceSec, "Continue anyway" appears, and the open problems are written to the data.
+	cameraCheck: {
+		stableSec: 2.0,
+		patienceSec: 20,
+		minFps: 25, // webcams slow down in dim light
+		minFaceWidth: 0.22, // share of the picture width
+		maxUnevenness: 2.0, // brightest / darkest of forehead and cheeks: light from one side
+		minBrightness: 40 // mean green (0-255) of the darkest of them; kept low so as not to penalise dark skin
+	}
 };
 
 /**

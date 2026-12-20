@@ -145,14 +145,17 @@ export class FaceCapture
 
 		// most recent tracking state, for on-screen feedback
 		this.latest = {
-			face: false, faceSince: 0, fps: 0, procMs: 0, polygons: null
+			face: false, faceSince: 0, fps: 0, procMs: 0, polygons: null,
+			faceWidth: 0, // share of the picture width
+			brightness: [] // mean green of forehead, right cheek, left cheek
 		};
 		this._landmarks = null;
 		this._lastDetectedFace = false;
 		this._pose = [NaN, NaN, NaN, NaN];
 		this._faceBox = [NaN, NaN, NaN];
 		this._recent = [];
-		this._slowSince = 0;
+		this._changeSince = 0;
+		this._detectMs = 0; // typical duration of a frame on which the face is searched
 
 		this._canvas = document.createElement("canvas");
 		this._ctx = this._canvas.getContext("2d", { willReadFrequently: true });
@@ -581,6 +584,8 @@ export class FaceCapture
 			}
 		}
 		this.latest.polygons = polygons;
+		this.latest.faceWidth = face ? this._faceBox[2] : 0;
+		this.latest.brightness = face ? [roiValues[1], roiValues[5], roiValues[9]].map(Number) : [];
 
 		// Edge Pulse V2: its tracker is (re)started from the position of the face, forehead to chin
 		let box = null;
@@ -637,9 +642,17 @@ export class FaceCapture
 		this.faceRows += face ? 1 : 0;
 		this._frame++;
 
-		// throughput: if the machine cannot keep up, run the landmarker on every other frame
+		// duration of this frame's processing; the first frames are slow on every computer and do not count
 		const done = performance.now();
-		this.latest.procMs = (this.latest.procMs === 0) ? done - t : 0.97 * this.latest.procMs + 0.03 * (done - t);
+		const smooth = (old, value) => (old === 0 ? value : 0.97 * old + 0.03 * value);
+		if (this._frame > 60)
+		{
+			this.latest.procMs = smooth(this.latest.procMs, done - t);
+			if (detect)
+			{
+				this._detectMs = smooth(this._detectMs, done - t);
+			}
+		}
 		this._recent.push(t);
 		while (this._recent[0] < t - 2000)
 		{
@@ -650,21 +663,24 @@ export class FaceCapture
 			// frames per second over the last two seconds
 			this.latest.fps = 1000 * (this._recent.length - 1) / (t - this._recent[0]);
 		}
-		if (this._detectEveryN === 1 && this.latest.procMs > this._config.face.maxProcMs)
+
+		// if the computer cannot keep up for 5 s, search the face on every other frame; go back when it can
+		const normal = Math.max(1, this._config.face.detectEveryN | 0);
+		const limit = this._config.face.maxProcMs;
+		const wanted = (this._detectMs > limit) ? Math.max(2, normal) : (this._detectMs < 0.7 * limit) ? normal : this._detectEveryN;
+		if (wanted === this._detectEveryN)
 		{
-			if (this._slowSince === 0)
-			{
-				this._slowSince = t;
-			}
-			else if (t - this._slowSince > 5000)
-			{
-				this._detectEveryN = 2;
-				this.mark("detect_every_2");
-			}
+			this._changeSince = 0;
 		}
-		else
+		else if (this._changeSince === 0)
 		{
-			this._slowSince = 0;
+			this._changeSince = t;
+		}
+		else if (t - this._changeSince > 5000)
+		{
+			this._detectEveryN = wanted;
+			this._changeSince = 0;
+			this.mark("detect_every_" + wanted);
 		}
 	}
 

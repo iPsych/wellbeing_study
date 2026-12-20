@@ -8,7 +8,7 @@ github.io. Heart rate is calculated offline with up to four estimators from the 
 | Device check, consent | |
 | Background questions (8), PSS-10 | |
 | Stress slider 0-100, Relaxation State Questionnaire (RSQ) | |
-| Camera check | |
+| Camera check: distance, even light, speed; after 20 s people can continue anyway (`camera_check` in the data) | |
 | Settle (not analysed) | 30 s |
 | **Baseline heart rate** | 60 s |
 | **Breathing circle** (4 s in, 6 s out) or **control** (still circle); random, 50:50 | 60 s |
@@ -93,6 +93,7 @@ for each estimator:
 | `hr_*` | POS on three skin regions, `analysis/rppg_pos.py` (as in Single_Blind_FER) |
 | `hr_v4_*` | NEXV `rppg_hrv_core_v4.py`: 172 weighted patches, wavelet beat detection (baseline and post only) |
 | `hr_v2mixed_*`, `hr_v2mcd_*` | NEXV Edge Pulse V2, a small neural network, in both trained versions |
+| `flag_*` | problems found: slow camera, camera gap over 0.3 s, face lost, estimators more than 5 BPM apart, tab left |
 | `hr_spread_*` | highest minus lowest of these; large = do not trust |
 
 Choose the estimator for the main analysis **before** looking at the results and report the others as a check; picking

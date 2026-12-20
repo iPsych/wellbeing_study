@@ -62,16 +62,15 @@ export const RSQ = {
 /** Things that change heart rate, meditation experience, and one attention check. */
 export const BACKGROUND = {
 	scale: "background",
-	intro: "First, a few short questions about you.\n\nSome of them are about things that affect heart rate. "
-		+ "You can always choose \"prefer not to say\".",
+	intro: "First, a few short questions about you.\n\nSome of them are about things that affect heart rate.",
 	layout: "list",
 	items: [
-		["age_band", "How old are you?", ["18-24", "25-34", "35-44", "45-54", "55-64", "65 or older", "prefer not to say"]],
-		["sex", "What is your sex?", ["female", "male", "other", "prefer not to say"]],
-		["caffeine_2h", "Have you had coffee, tea, cola or an energy drink in the last 2 hours?", ["yes", "no", "prefer not to say"]],
-		["nicotine_2h", "Have you smoked, vaped or used nicotine in the last 2 hours?", ["yes", "no", "prefer not to say"]],
-		["exercise_2h", "Have you done physical exercise in the last 2 hours?", ["yes", "no", "prefer not to say"]],
-		["heart_factor", "Do you take medicine, or have a health condition, that affects your heart rate?", ["yes", "no", "not sure", "prefer not to say"]],
+		["age_band", "How old are you?", ["18-24", "25-34", "35-44", "45-54", "55-64", "65 or older"]],
+		["sex", "What is your sex?", ["female", "male", "other"]],
+		["caffeine_2h", "Have you had coffee, tea, cola or an energy drink in the last 2 hours?", ["yes", "no"]],
+		["nicotine_2h", "Have you smoked, vaped or used nicotine in the last 2 hours?", ["yes", "no"]],
+		["exercise_2h", "Have you done physical exercise in the last 2 hours?", ["yes", "no"]],
+		["heart_factor", "Do you take medicine, or have a health condition, that affects your heart rate?", ["yes", "no", "not sure"]],
 		["attention_check", "This question checks that the page is being read. Please choose \"green\".", ["blue", "red", "green", "yellow"]],
 		["meditation_exp", "How often do you meditate or do breathing exercises?", ["never", "a few times in my life", "monthly", "weekly", "daily"]]
 	]

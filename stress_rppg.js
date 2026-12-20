@@ -28,6 +28,13 @@ const TEXT = {
 	cameraError: "The camera could not be started. Please allow camera access for this page, "
 		+ "close other programs that use the camera, then try again.\n\n",
 	searching: "Looking for your face... make sure it is well lit and fully in view.",
+	problems: {
+		distance: "Please move a little closer to the camera.",
+		uneven: "The light comes from one side. Please turn so that the window or lamp is in front of you.",
+		dark: "Your face is too dark. Please turn on a light in front of you.",
+		slow: "The camera is running slowly. Please add more light, and close other programs and tabs."
+	},
+	anyway: "You can continue, but the measurement may be less exact.",
 	found: "Good, your face is found. Please keep this position until the camera is turned off.",
 	stillIntro: () => "Now please sit still and look at the cross for about "
 		+ `${Math.round((CONFIG.seconds.settle + CONFIG.seconds.baseline) / 6) / 10} minutes.\n\n`
@@ -508,11 +515,14 @@ function run()
 		});
 
 		const height = 0.56, pos = [0, 0.12];
-		let width, ready;
+		let width, ready, opened, fineSince, checkedAt, problems;
 		routine("camera_check", {
 			begin()
 			{
-				ready = false;
+				ready = null;
+				problems = null;
+				opened = performance.now();
+				fineSince = checkedAt = 0;
 				width = height * capture.video.videoWidth / capture.video.videoHeight;
 				selfViewFrame = new visual.Rect({
 					win: psychoJS.window, name: "selfViewFrame", units: "height", width: width + 0.008, height: height + 0.008,
@@ -531,13 +541,27 @@ function run()
 			},
 			eachFrame()
 			{
-				const { face, faceSince, polygons } = capture.latest;
-				const stable = face && (performance.now() - faceSince) / 1000 >= CONFIG.stableFaceSec;
-				if (stable !== ready)
+				const { polygons } = capture.latest;
+				const now = performance.now();
+				if (now - checkedAt > 500) // twice a second, so that the advice stays readable
 				{
-					ready = stable;
-					statusText.setText(stable ? TEXT.found : TEXT.searching);
-					showButtons([mainButton], stable);
+					checkedAt = now;
+					problems = cameraProblems();
+					fineSince = (problems.length > 0) ? 0 : fineSince || now;
+					const { stableSec, patienceSec } = CONFIG.cameraCheck;
+					const next = (fineSince > 0 && now - fineSince >= stableSec * 1000) ? "fine"
+						: (now - opened > patienceSec * 1000 && problems[0] !== "face") ? "anyway" : "wait";
+					const advice = (next === "fine") ? TEXT.found
+						: (problems.length === 0) ? "Good, please hold still..."
+						: (problems[0] === "face") ? TEXT.searching
+						: TEXT.problems[problems[0]] + (next === "anyway" ? "\n" + TEXT.anyway : "");
+					statusText.setText(advice);
+					if (next !== ready)
+					{
+						ready = next;
+						setLabel(mainButton, next === "anyway" ? "Continue anyway" : "Continue");
+						showButtons([mainButton], next !== "wait");
+					}
 				}
 				// outline the skin regions that are measured (mirrored, like the picture)
 				const vw = capture.video.videoWidth, vh = capture.video.videoHeight;
@@ -571,6 +595,10 @@ function run()
 					time_origin_ms: performance.timeOrigin,
 					camera_settings: cameraSettings(),
 					camera_exposure_lock: capture.exposureLock,
+					camera_check: (ready === "fine") ? "ok" : problems.join("+") || "ok",
+					camera_check_s: Math.round((performance.now() - opened) / 100) / 10,
+					face_width_at_check: Math.round(capture.latest.faceWidth * 1000) / 1000,
+					brightness_at_check: capture.latest.brightness.map(Math.round).join("/"),
 					camera_fps_at_check: Math.round(capture.latest.fps * 10) / 10,
 					camera_frame_source: capture.frameSource,
 					face_delegate: capture.delegate,
@@ -580,6 +608,24 @@ function run()
 				});
 			}
 		});
+	}
+
+	/** What is wrong with the camera picture, most important first; empty if it is fine. */
+	function cameraProblems()
+	{
+		const { face, faceWidth, brightness, fps } = capture.latest;
+		const limits = CONFIG.cameraCheck;
+		if (!face)
+		{
+			return ["face"];
+		}
+		const [low, high] = [Math.min(...brightness), Math.max(...brightness)];
+		return [
+			faceWidth < limits.minFaceWidth && "distance",
+			low < limits.minBrightness && "dark",
+			high / low > limits.maxUnevenness && "uneven",
+			fps < limits.minFps && "slow"
+		].filter(Boolean);
 	}
 
 	/** Camera settings without the identifiers that could recognise the device elsewhere. */

@@ -13,6 +13,8 @@ DataPipe. Heart rate is calculated with up to four estimators for baseline and p
 hr_spread_* is the difference between the highest and the lowest of them: large means unreliable. The NEXV ones
 need analysis/paths.json, see analysis/nexv.py. Name the one for your main analysis before looking at results.
 snr_* is the signal quality of POS in dB.
+fps_*, gaps_* (pauses over 100 ms) and longest_gap_s_* describe the camera. flag_* names the problems of a part, see LIMITS;
+empty = none found. Decide in advance which flags exclude a recording.
 """
 import argparse
 import io
@@ -20,12 +22,14 @@ import pathlib
 import sys
 import zipfile
 
+import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from nexv import Nexv, within  # noqa: E402
+from nexv import Nexv, seconds, within  # noqa: E402
 from rppg_pos import analyse  # noqa: E402
 
+LIMITS = {"fps": 20, "longest_gap_s": 0.3, "face_found": 0.9, "hr_spread": 5}
 METHODS = ["hr", "hr_v4", "hr_v2mixed", "hr_v2mcd"]
 
 
@@ -76,8 +80,16 @@ def summarise(name, trials, frames, patches, nexv):
 			out[f"{method}_{phase}"] = within(estimates, rows)
 		for method, value in nexv.run_v4(rows, patches.get(phase), scale).items():
 			out[f"{method}_{phase}"] = value
+		steps = np.diff(seconds(rows))
+		out[f"fps_{phase}"] = len(steps) / steps.sum()
+		out[f"gaps_{phase}"] = int((steps > 0.1).sum())
+		out[f"longest_gap_s_{phase}"] = steps.max()
 		rates = [out[key] for m in METHODS if (key := f"{m}_{phase}") in out]
 		out[f"hr_spread_{phase}"] = max(rates) - min(rates) if pd.notna(rates).all() else float("nan")
+		flags = {"slow camera": out[f"fps_{phase}"] < LIMITS["fps"], "camera gap": out[f"longest_gap_s_{phase}"] > LIMITS["longest_gap_s"],
+			"face lost": part["face_found"] < LIMITS["face_found"], "estimators disagree": not out[f"hr_spread_{phase}"] <= LIMITS["hr_spread"],
+			"left the tab": bool(part["left_tab"])}
+		out[f"flag_{phase}"] = ", ".join(name for name, bad in flags.items() if bad)
 	for method in METHODS:
 		if f"{method}_post" in out and f"{method}_baseline" in out:
 			out[f"{method}_change"] = out[f"{method}_post"] - out[f"{method}_baseline"]

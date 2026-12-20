@@ -73,10 +73,18 @@ class Nexv:
 			if values is not None:
 				rgb[i] = np.where(values == 65535, np.nan, values / scale)
 		t = seconds(frames)
+		# v4 expects evenly spaced frames: put them on an even grid. Where the camera delivered nothing for more
+		# than 100 ms the grid is left empty, which v4 treats like a lost face.
+		step = float(np.median(np.diff(t)))
+		grid = np.arange(t[0], t[-1], step)
+		after = np.searchsorted(t, grid, side="right").clip(1, len(t) - 1)
+		share = ((grid - t[after - 1]) / (t[after] - t[after - 1]))[:, None, None]
+		rgb = (1 - share) * rgb[after - 1] + share * rgb[after]
+		rgb[(t[after] - t[after - 1]) > 0.1] = np.nan
 		# mean colour of the visible patches, 0 where the face is lost, as the original does for video files
 		seen = np.isfinite(rgb).all(axis=2)
 		mean = np.where(seen[..., None], rgb, 0).sum(axis=1) / np.maximum(seen.sum(axis=1), 1)[:, None]
-		result = self.v4.analyze_v3(list(mean.T), (len(t) - 1) / (t[-1] - t[0]), patches=rgb)
+		result = self.v4.analyze_v3(list(mean.T), 1 / step, patches=rgb)
 		return {"hr_v4": result["HR_bpm"], "rmssd_v4": result["RMSSD_ms"], "sdnn_v4": result["SDNN_ms"],
 			"source_v4": result["bvp_source"]}
 
