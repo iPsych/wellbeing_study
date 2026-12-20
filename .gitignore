@@ -1,0 +1,5 @@
+.DS_Store
+test_media/
+__pycache__/
+*.zip
+analysis/paths.json
