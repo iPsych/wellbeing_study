@@ -1,8 +1,8 @@
 /**
- * Perceived stress, webcam heart rate (rPPG) and one minute of guided breathing.
+ * Perceived stress, webcam heart rate (rPPG) and two minutes of guided breathing.
  *
  *   consent -> background, PSS-10 -> stress slider, RSQ -> camera check -> settle 30 s
- *   -> baseline rPPG 60 s -> breathing or control 60 s -> post rPPG 60 s -> camera off
+ *   -> baseline rPPG 60 s -> practice 20 s, breathing flower or control 120 s -> post rPPG 60 s -> camera off
  *   -> stress slider, RSQ, follow-up -> results
  *
  * Written by hand in the layout of a PsychoPy Builder export, for PsychoJS 2026.1.0.
@@ -41,13 +41,14 @@ const TEXT = {
 		+ "Breathe normally, do not talk, and keep your face in view.",
 	still: "Please sit still and breathe normally.",
 	exercise: {
-		breathing: "Next is a one-minute exercise.\n\nSit comfortably. Breathe in gently as the circle grows, "
-			+ "and out slowly as it shrinks. If your mind wanders, just return to the circle.\n\n"
-			+ "If you feel uncomfortable, breathe normally.",
-		control: "Next is a one-minute exercise.\n\nSit comfortably and look at the circle. "
-			+ "Breathe as you normally do. If your mind wanders, just return to the circle."
+		breathing: "Next is a two-minute breathing exercise.\n\nSit comfortably. Breathe in gently as the flower opens, "
+			+ "and out slowly as it closes. You start with two breaths of practice.\n\n"
+			+ "If your mind wanders, just return to the flower. If you feel uncomfortable, breathe normally.",
+		control: "Next is a two-minute exercise.\n\nSit comfortably and watch the flower turn. "
+			+ "Breathe as you normally do.\n\nIf your mind wanders, just return to the flower."
 	},
-	postIntro: "Well done. Now please sit still and look at the cross for one more minute.\n\n"
+	exerciseDone: "Well done.",
+	postIntro: "Now please sit still and look at the cross for one more minute.\n\n"
 		+ "Breathe normally, do not talk, and keep your face in view.",
 	cameraOff: "The camera is now off.\n\nA few last questions follow."
 };
@@ -111,7 +112,7 @@ function run()
 	const ACCENT = new util.Color([-0.5, 0.1, 0.8]);
 
 	let mouse, mouseWasDown = true;
-	let messageText, statusText, fixation, circle, progressText;
+	let messageText, statusText, fixation, petals, progressText;
 	let mainButton, secondButton, backButton;
 	let selfView, selfViewFrame, roiShapes;
 	let sliderLine, sliderKnob, sliderLeft, sliderRight;
@@ -441,10 +442,16 @@ function run()
 		mainButton = makeButton("Continue", [0, -0.36], [0.34, 0.08]);
 		secondButton = makeButton("My camera does not work", [0, -0.46], [0.4, 0.055]);
 		backButton = makeButton("Back", [0, -0.44], [0.16, 0.055]);
-		circle = new visual.Polygon({
-			win, name: "circle", units: "height", edges: 96, radius: 0.1, pos: [0, 0.04],
-			fillColor: ACCENT, lineColor: ACCENT, depth: -2
+		// one petal, from the centre of the flower upwards: pointed at the centre, round at the tip
+		const petal = Array.from({ length: 48 }, (_, i) =>
+		{
+			const a = 2 * Math.PI * i / 48;
+			return [0.5 * Math.sin(a) * Math.sin(a / 2) ** 1.5, (1 - Math.cos(a)) / 2];
 		});
+		petals = Array.from({ length: 6 }, (_, i) => new visual.ShapeStim({
+			win, name: "petal_" + i, units: "height", vertices: petal, pos: [0, 0.04], size: [0.1, 0.1], ori: i * 60,
+			fillColor: new util.Color(i % 2 ? "#6f8cf0" : "#54c6b8"), lineColor: undefined, lineWidth: 0, opacity: 0.6, depth: -2
+		}));
 		roiShapes = ["forehead", "cheekR", "cheekL"].map((name) => new visual.ShapeStim({
 			win, name: "roi_" + name, units: "height", vertices: [[0, 0], [0.01, 0], [0.01, 0.01]],
 			lineColor: GREEN, lineWidth: 2, closeShape: true, depth: -6
@@ -638,32 +645,54 @@ function run()
 	// ---------------------------------------------------------------------------------------
 	// the exercise
 
-	function exercise()
+	/** Draw the flower: open from 0 (closed) to 1 (open), turned by some degrees. */
+	function drawFlower(open, turn)
+	{
+		petals.forEach((petal, i) =>
+		{
+			petal.setSize([0.12 + 0.22 * open, 0.12 + 0.19 * open]);
+			petal.setOri(i * 360 / petals.length + turn);
+		});
+	}
+
+	/**
+	 * The practice or the exercise itself. Breathing group: the flower opens and closes with the breath.
+	 * Control group: the same flower, half open, turns slowly, so that both groups watch something alike.
+	 */
+	function flowerPart(phase, wordsForBreaths)
 	{
 		const { inSec, outSec } = CONFIG.breathing;
-		const small = 0.08, large = 0.24;
+		const breath = inSec + outSec;
 		let cue;
-		timedPart("exercise", {
+		timedPart(phase, {
 			begin()
 			{
 				cue = "";
-				// the still circle has the average size of the moving one
-				circle.setRadius(group === "breathing" ? small : (small + large) / 2);
-				circle.setAutoDraw(true);
-				statusText.setPos([0, -0.32]);
-				statusText.setText(group === "breathing" ? "" : "Look at the circle");
+				drawFlower(group === "breathing" ? 0 : 0.5, 0);
+				petals.forEach((petal) => petal.setAutoDraw(true));
+				statusText.setPos([0, -0.38]);
+				statusText.setText("");
 				statusText.setAutoDraw(true);
 			},
 			eachFrame(t)
 			{
+				// the words fade during the second after the last breath that has them
+				statusText.setOpacity(Math.max(0, Math.min(1, 1 - (t - wordsForBreaths * breath))));
 				if (group !== "breathing")
 				{
+					drawFlower(0.5, 6 * (phase === "exercise" ? CONFIG.seconds.practice + t : t));
+					if (cue === "")
+					{
+						cue = "Watch the flower";
+						statusText.setText(cue);
+					}
 					return;
 				}
-				const inCycle = t % (inSec + outSec);
-				const breathingIn = inCycle < inSec;
-				const x = breathingIn ? inCycle / inSec : 1 - (inCycle - inSec) / outSec;
-				circle.setRadius(small + (large - small) * (1 - Math.cos(Math.PI * x)) / 2);
+				const inBreath = t % breath;
+				const breathingIn = inBreath < inSec;
+				const x = breathingIn ? inBreath / inSec : 1 - (inBreath - inSec) / outSec;
+				const open = (1 - Math.cos(Math.PI * x)) / 2;
+				drawFlower(open, 30 * open);
 				const next = breathingIn ? "Breathe in" : "Breathe out";
 				if (next !== cue)
 				{
@@ -674,9 +703,26 @@ function run()
 			},
 			end()
 			{
-				circle.setAutoDraw(false);
+				petals.forEach((petal) => petal.setAutoDraw(false));
 				statusText.setAutoDraw(false);
+				statusText.setOpacity(1);
 			}
+		});
+	}
+
+	/** A short text that goes away by itself. */
+	function pause(name, words, seconds)
+	{
+		let start;
+		routine(name, {
+			begin()
+			{
+				messageText.setText(words);
+				messageText.setAutoDraw(true);
+				start = performance.now();
+			},
+			eachFrame: () => performance.now() - start >= seconds * 1000,
+			end: () => messageText.setAutoDraw(false)
 		});
 	}
 
@@ -733,7 +779,9 @@ function run()
 	stillPart("settle");
 	stillPart("baseline");
 	message("exercise_intro", () => TEXT.exercise[group], "Start");
-	exercise();
+	flowerPart("practice", Infinity);
+	flowerPart("exercise", CONFIG.breathing.wordsForBreaths);
+	pause("exercise_done", TEXT.exerciseDone, 3);
 	message("post_intro", () => TEXT.postIntro, "Start");
 	stillPart("post");
 	flow.add(async () =>

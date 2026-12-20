@@ -1,7 +1,7 @@
 // End-to-end test without a camera or a person (needs Google Chrome, node >= 22, python3 with pandas, scipy):
 //
 //   node tools/dev/run_test.mjs          short parts, about 2 minutes
-//   node tools/dev/run_test.mjs --full   the first session with the real durations, about 5 minutes
+//   node tools/dev/run_test.mjs --full   the first session with the real durations, about 6 minutes
 //
 // Clicks through the study in a headless Chrome with a simulated camera (test_media/simcam.mp4, a still
 // face with a 72 BPM pulse) and checks the files. Uploads go to a stand-in server on this computer.
@@ -146,9 +146,9 @@ async function session(tag, query, { answers = {}, stopAt = "finished", shots = 
 		const state = await js(`window.study && { screen: study.screen, buttons: study.buttons.map((b) => [b.label, ...b.pos]) }`);
 		if (!state || state.screen === "") { await sleep(50); continue; }
 		const { screen, buttons } = state;
-		if (shots && !seen.has(screen) && /intro|check|_1$|age_band|slider|exercise|baseline|compliance/.test(screen))
+		if (shots && !seen.has(screen) && /intro|check|_1$|age_band|slider|exercise|practice|baseline|compliance/.test(screen))
 		{
-			await sleep(screen === "exercise" ? 3500 : 700);
+			await sleep((FULL && screen === "exercise") ? 24500 : /^(exercise|practice)$/.test(screen) ? 3700 : 700);
 			await shot(`${tag}_${screen}.jpg`);
 		}
 		seen.add(screen);
@@ -200,7 +200,7 @@ try
 	const green = { start_attention_check: "green" };
 	console.log("A: Prolific participant, breathing, upload with one failure");
 	const a = await session("a", `group=breathing&PROLIFIC_PID=PID123&STUDY_ID=S1&SESSION_ID=X1&code=TEST123&datapipe=http://localhost:${pipePort}/flaky`
-		+ (FULL ? "" : "&settle=3&baseline=20&exercise=11&post=20"), { answers: green, shots: true });
+		+ (FULL ? "" : "&settle=3&baseline=20&practice=10&exercise=24&post=20"), { answers: green, shots: true });
 	check(await a.js(`!document.getElementById("return")`) || received.length === 4, "no way out before the data are saved");
 	await a.until(`document.getElementById("return")`, 30);
 	await a.shot("a_end.jpg");
@@ -238,7 +238,7 @@ print(json.dumps({"s": out, "bad": bad, "names": z.namelist(), "widths": widths,
 	check(Math.abs(s.stress_pre - 70) <= 1 && Math.abs(s.stress_post - 30) <= 1, `slider 70 then 30 (${s.stress_pre}, ${s.stress_post})`);
 	check(s.attention_ok === true && s.completed === true && s.group === "breathing", "attention check, completion, group");
 	check(result.pid.length === 1 && result.pid[0] === "PID123" && s.participant === "PID123", "Prolific ID on every row");
-	const expected = FULL ? { settle: 30, baseline: 60, exercise: 60, post: 60 } : { settle: 3, baseline: 20, exercise: 11, post: 20 };
+	const expected = FULL ? { settle: 30, baseline: 60, practice: 20, exercise: 120, post: 60 } : { settle: 3, baseline: 20, practice: 10, exercise: 24, post: 20 };
 	check(Object.entries(expected).every(([p, sec]) => Math.abs(result.phases[p] - sec) < 0.1), `durations ${JSON.stringify(result.phases)}`);
 	check(result.fps > 28, `${result.fps.toFixed(1)} frames per second`);
 	check(Math.abs(s.hr_baseline - 72) <= 2 && Math.abs(s.hr_post - 72) <= 2, `heart rate ${s.hr_baseline.toFixed(1)} and ${s.hr_post.toFixed(1)} BPM (72 expected)`);
@@ -254,7 +254,7 @@ print(json.dumps({"s": out, "bad": bad, "names": z.namelist(), "widths": widths,
 	check(!result.columns.some((c) => /^bs_|stim|jpeg|image/.test(c)), "no expression scores or pictures in the log");
 
 	console.log("B: control, no upload   C: upload always refused   D: stopped with Escape   E: no consent");
-	const short = "settle=1&baseline=2&exercise=4&post=2";
+	const short = "settle=1&baseline=2&practice=2&exercise=4&post=2";
 	const [b, c, d, e] = await Promise.all([
 		session("b", `group=control&datapipe=none&${short}`, { answers: green, shots: true }),
 		session("c", `group=control&PROLIFIC_PID=P2&datapipe=http://localhost:${pipePort}/down&${short}`, { answers: green }),

@@ -70,7 +70,7 @@ def summarise(name, trials, frames, patches, nexv):
 		phase = part["phase"]
 		out[f"face_found_{phase}"] = part["face_found"]
 		out[f"left_tab_{phase}"] = part["left_tab"]
-		if frames is None or phase == "settle":
+		if frames is None or phase in ("settle", "practice"):
 			continue
 		rows = frames[frames["phase"] == phase]
 		windows = analyse(rows)

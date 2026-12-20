@@ -89,8 +89,8 @@ export async function welcome()
 	});
 }
 
-const DEBRIEF = "This study looks at whether one minute of guided slow breathing changes heart rate and how stressed "
-	+ "people feel. Some participants followed a breathing circle and others watched a circle that did not move. "
+const DEBRIEF = "This study looks at whether two minutes of guided slow breathing change heart rate and how stressed "
+	+ "people feel. Some participants breathed along with a flower that opened and closed, and others watched the same flower turn. "
 	+ "Your heart rate was estimated from tiny colour changes in your skin. No picture or video of you was stored.";
 
 /**

@@ -1,4 +1,4 @@
-# Stress, webcam heart rate and one minute of guided breathing
+# Stress, webcam heart rate and two minutes of guided breathing
 
 A PsychoJS (2026.1.0) study for remote participants (Prolific). It is a static web page, so it runs from
 github.io. Heart rate is calculated offline with up to four estimators from the same recording (see Analysis).
@@ -11,11 +11,12 @@ github.io. Heart rate is calculated offline with up to four estimators from the 
 | Camera check: distance, even light, speed; after 20 s people can continue anyway (`camera_check` in the data) | |
 | Settle (not analysed) | 30 s |
 | **Baseline heart rate** | 60 s |
-| **Breathing circle** (4 s in, 6 s out) or **control** (still circle); random, 50:50 | 60 s |
+| Practice: two breaths (control: watching) | 20 s |
+| **Breathing flower** (opens 4 s, closes 6 s) or **control** (same flower turning slowly, normal breathing); random, 50:50 | 120 s |
 | **Post heart rate**, then the camera is turned off | 60 s |
 | Stress slider, RSQ, 2 follow-up questions, debriefing | |
 
-About 10 minutes (3.5 of them timed; the rest is an estimate, check it in a pilot). **No picture, video, sound or facial-expression score is stored or sent**; the page contains no
+About 12 minutes (5 of them timed; the rest is an estimate, check it in a pilot). **No picture, video, sound or facial-expression score is stored or sent**; the page contains no
 code to do so. Saved per camera frame: the mean colours of small areas of skin (3 regions, 32 tiles and, in the two
 measurements, 172 patches) and of the picture's corners, head position, time.
 
@@ -36,7 +37,7 @@ measurements, 172 patches) and of the picture's corners, head position, time.
 python3 tools/serve.py        # open http://localhost:8080/index.html in Chrome or Edge
 ```
 
-Useful while trying it out (localhost only): `?windowed&settle=3&baseline=15&exercise=10&post=15&group=breathing`.
+Useful while trying it out (localhost only): `?windowed&settle=3&baseline=15&practice=10&exercise=20&post=15&group=breathing`.
 Finished sessions are uploaded from here too; add `&datapipe=none` to prevent that.
 
 ## Publish on github.io
@@ -65,7 +66,7 @@ github.io cannot receive files. Two ways, which work together:
 - **Automatic (recommended): DataPipe.** Make an account at https://pipe.jspsych.org, connect Google Drive, Dataverse
   or Zenodo (OSF is no longer supported) under Account Settings > Storage Providers, click New Experiment, and
   switch on "Accept new data". The default validation settings fit. If you set a session limit, allow **four** per
-  participant (four files each, about 8 MB together). Put the experiment ID in `results.dataPipeId`. Participants get the way back to Prolific only
+  participant (four files each, about 9 MB together). Put the experiment ID in `results.dataPipeId`. Participants get the way back to Prolific only
   once all files are saved. Someone who stops early (Escape) withdraws: nothing is uploaded. If uploading fails twice, they are asked to download the .zip instead.
 - **By hand: the .zip.** The last page always offers `..._stress_rppg_....zip`. Without DataPipe, participants are asked to
   download it and, if `results.uploadPageUrl` is set, to upload it on that page (e.g. a university file drop).

@@ -81,7 +81,7 @@ export const FOLLOW_UP = {
 	scale: "follow_up",
 	layout: "list",
 	items: [
-		["compliance", "How well could you follow the instructions during the one-minute exercise?\n(Your answer does not affect your payment.)",
+		["compliance", "How well could you follow the instructions during the two-minute exercise?\n(Your answer does not affect your payment.)",
 			["not at all", "a little", "about half of the time", "most of the time", "all of the time"]],
 		["disturbed", "Were you disturbed at any point since the camera was turned on?", ["no", "yes, briefly", "yes, for a longer time"]]
 	]

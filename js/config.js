@@ -9,7 +9,8 @@ export const CONFIG = {
 	seconds: {
 		settle: 30, // sitting still, so that heart rate steadies; not analysed
 		baseline: 60, // first heart-rate measurement
-		exercise: 60, // breathing meditation or control
+		practice: 20, // learning the exercise: two breaths; keep it a multiple of in + out; not analysed
+		exercise: 120, // breathing flower or control
 		post: 60 // second heart-rate measurement
 	},
 
@@ -17,7 +18,11 @@ export const CONFIG = {
 	groups: ["breathing", "control"],
 
 	// breathing guide: 4 s in + 6 s out = 6 breaths per minute
-	breathing: { inSec: 4, outSec: 6 },
+	breathing: {
+		inSec: 4,
+		outSec: 6,
+		wordsForBreaths: 2 // after so many breaths of the exercise, "Breathe in / out" fades and only the flower stays
+	},
 
 	// where the results go, see README "Getting the data"
 	results: {
@@ -71,7 +76,7 @@ export const CONFIG = {
 
 /**
  * Switches for testing. They only work on this computer (localhost), never on the published page:
- *   ?settle=3&baseline=15&exercise=10&post=15   shorter parts, in seconds
+ *   ?settle=3&baseline=15&practice=10&exercise=20&post=15   shorter parts, in seconds
  *   ?group=breathing|control                    choose the group
  *   ?simcam=test_media/simcam.mp4               a video file instead of the camera
  *   ?datapipe=http://localhost:9000/            another upload address, or "none" for no upload
